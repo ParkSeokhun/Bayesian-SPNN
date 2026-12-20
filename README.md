@@ -54,7 +54,7 @@ Requirements: Python ≥ 3.9, numpy, scipy, scikit-learn (matplotlib and pandas 
 
 ## Quick start
 
-Run the bundled example (about 1–2 minutes on a laptop CPU):
+Run the bundled example on a CPU:
 
 ```bash
 python examples/quickstart.py
@@ -94,7 +94,10 @@ clf = BayesianSPNNClassifier(n_units=100, max_depth=2).fit(X_train, y_train)   #
 prob = clf.predict_proba(X_test)[:, 1]
 ```
 
-## Results
+## Example results
+
+> The paper is in preparation. The figures and numbers below come from the scripts and example notebooks in this
+> repository on toy data; they illustrate the method and are not the paper's experiments.
 
 **Recovering the true components.** On synthetic data with five relevant main effects and one interaction,
 the posterior draws of every main effect lie on the truth, irrelevant features are estimated as zero,
@@ -138,7 +141,7 @@ Test AUROC 0.991. The four most important main effects on the logit scale, with 
 | `n_iter`, `burn_in`, `thin` | 4000, 2000, 10 | MCMC length, burn-in, thinning of the kept draws |
 | `scaler` | `"quantile"` | map each feature to [0, 1]: `"quantile"`, `"minmax"` or `"identity"` |
 | `feature_weight` | `"uniform"` | variable proposal weights: `"uniform"`, `"gb"` (gradient-boosting importances) or an array |
-| `random_state` | None | seed of the MCMC |
+| `random_state` | None | random number generator of the MCMC |
 
 Other sampler hyper-parameters are passed as keyword arguments, e.g. `BayesianSPNNRegressor(var_height=0.5)`;
 see `bayesian_spnn.default_config("reg")` for the full list. The main ones:
