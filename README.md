@@ -21,7 +21,7 @@
 Bayesian-SPNN is a **fully Bayesian, interpretable neural network** for tabular data. It splits a prediction
 into main effects and interactions (a functional ANOVA decomposition)
 
-$$f(\mathbf{x}) = \beta_0 + \sum_j f_j(x_j) + \sum_{j<k} f_{jk}(x_j, x_k) + \cdots$$
+$$f(\mathbf{x}) = \beta_0 + \sum_j f_j(x_j) + \sum_{j \lt k} f_{jk}(x_j, x_k) + \cdots$$
 
 where every component is a sum of **smooth SPNN units**, and samples the whole structure by MCMC.
 
