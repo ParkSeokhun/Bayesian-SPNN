@@ -1,29 +1,81 @@
+<div align="center">
+
 # Bayesian-SPNN
 
-Implementation of **Bayesian-SPNN**, a Bayesian functional ANOVA model built from SPNN units.
+**Bayesian Smooth Tensor Product Neural Networks for Functional ANOVA Model**
 
-The model is a functional ANOVA decomposition
+[Seokhun Park](https://parkseokhun.github.io), Yongdai Kim
 
-`f(x) = b0 + sum_j f_j(x_j) + sum_{j<k} f_jk(x_j, x_k) + ...`
+*Paper in preparation*
 
-whose components are sums of SPNN units. The posterior over the number of units, their variable sets,
-basis parameters and heights is sampled by MCMC, which gives
+![Python](https://img.shields.io/badge/python-%E2%89%A53.9-3776ab.svg)
+![scikit-learn API](https://img.shields.io/badge/API-scikit--learn-f7931e.svg)
+![MCMC](https://img.shields.io/badge/inference-MCMC-6a5acd.svg)
 
-- predictions with credible / predictive intervals,
-- posterior inclusion probabilities of each main effect and interaction,
-- posterior draws of every component f_S, e.g. main-effect curves with credible bands.
+<img src="assets/architecture.png" width="460" alt="Bayesian-SPNN: each SPNN unit uses a subset of the inputs; the output is a weighted sum of units">
+
+</div>
+
+---
+
+Bayesian-SPNN is a **fully Bayesian, interpretable neural network** for tabular data. It splits a prediction
+into main effects and interactions (a functional ANOVA decomposition)
+
+$$f(\mathbf{x}) = \beta_0 + \sum_j f_j(x_j) + \sum_{j<k} f_{jk}(x_j, x_k) + \cdots$$
+
+where every component is a sum of **smooth SPNN units**, and samples the whole structure by MCMC.
+
+- 🧩 **Interpretable by construction**: every component $f_S$ can be plotted and read directly.
+- 🌊 **Smooth components**: smooth basis functions centred under a measure on [0, 1], so the decomposition is identifiable and the curves are smooth.
+- 🔍 **Automatic component selection**: posterior inclusion probabilities for each main effect and interaction.
+- 📏 **Uncertainty everywhere**: predictive intervals for $y$ and credible bands for every component curve.
+- 🛠️ **scikit-learn style API**: `fit`, `predict`, `predict_interval`, `main_effect`, `component_importance`.
+
+## How it works
+
+Each SPNN unit $\phi_k$ depends only on a subset $S_k$ of the inputs: a unit with one input is a main effect,
+a unit with two inputs is a two-way interaction, and so on. The posterior over the number of units $K$,
+their variable sets $S_k$, basis parameters and heights $\beta_k$ is explored by reversible-jump MCMC:
+**birth / death** moves change $K$, and **adding / deleting / changing** moves change the inputs of a unit.
+
+<p align="center">
+  <img src="assets/mcmc_moves.png" width="720" alt="MCMC moves: birth and death of units, and adding, deleting or changing an input of a unit">
+</p>
 
 ## Installation
 
 ```bash
 git clone https://github.com/ParkSeokhun/Bayesian-SPNN.git
 cd Bayesian-SPNN
-pip install -e .
+pip install -e .            # or: pip install -e ".[examples]" for the notebooks
 ```
 
-Requirements: Python >= 3.9, numpy, scipy, scikit-learn (matplotlib and pandas for the examples).
+Requirements: Python ≥ 3.9, numpy, scipy, scikit-learn (matplotlib and pandas for the examples).
 
 ## Quick start
+
+Run the bundled example (about 1–2 minutes on a laptop CPU):
+
+```bash
+python examples/quickstart.py
+```
+
+It recovers the true components (x0, x1, x2 and the x0 × x2 interaction) and saves a plot of the main effects:
+
+```text
+test RMSE               : 0.528  (noise sd = 0.5)
+95% interval coverage   : 0.940
+
+component   inclusion probability
+x0          1.00
+x0 x x2     1.00
+x1          1.00
+x2          1.00
+x1 x x2     0.42
+x0 x x1     0.18
+```
+
+or use the estimator directly:
 
 ```python
 from bayesian_spnn import BayesianSPNNRegressor, BayesianSPNNClassifier
@@ -42,10 +94,38 @@ clf = BayesianSPNNClassifier(n_units=100, max_depth=2).fit(X_train, y_train)   #
 prob = clf.predict_proba(X_test)[:, 1]
 ```
 
+## Results
+
+**Recovering the true components.** On synthetic data with five relevant main effects and one interaction,
+the posterior draws of every main effect lie on the truth, irrelevant features are estimated as zero,
+and the $x_1 \times x_2$ interaction is recovered.
+
+<p align="center"><img src="assets/synthetic_components.png" width="760" alt="Posterior draws of the main effects and the estimated interaction against the truth"></p>
+
+**Synthetic regression** ([`examples/01_regression.ipynb`](examples/01_regression.ipynb)).
+Six features, of which only $x_0, x_1, x_2$ matter, with an $x_0 \times x_2$ interaction:
+
+<p align="center"><img src="assets/main_effects.png" width="900" alt="Estimated main effects with 95% credible bands against the true curves"></p>
+
+<p align="center"><img src="assets/interaction.png" width="520" alt="Estimated x0-x2 interaction next to the true interaction"></p>
+
+| metric | value |
+|---|---|
+| test RMSE (noise sd = 0.5) | 0.538 |
+| RMSE to the true function | 0.157 |
+| coverage of the 95% predictive interval | 0.900 |
+| posterior mean of σ (true 0.5) | 0.508 |
+
+**Breast-cancer classification** ([`examples/02_classification.ipynb`](examples/02_classification.ipynb)).
+Test AUROC 0.991. The four most important main effects on the logit scale, with 95% credible bands:
+
+<p align="center"><img src="assets/classification.png" width="900" alt="Main effects of the four most important features on the logit scale"></p>
+
 ## Examples
 
-| notebook | content |
+| file | content |
 |---|---|
+| [`examples/quickstart.py`](examples/quickstart.py) | short script: fit, test error, selected components, main-effect plot |
 | [`examples/01_regression.ipynb`](examples/01_regression.ipynb) | synthetic data with known components: accuracy, interval coverage, component selection, main effects and interaction vs. truth |
 | [`examples/02_classification.ipynb`](examples/02_classification.ipynb) | breast-cancer data: AUROC, uncertainty of predicted probabilities, selected components, main effects on the logit scale |
 
@@ -81,8 +161,15 @@ or `scaler="identity"` when the original scale matters.
 bayesian_spnn/
   estimator.py   scikit-learn style interface (fit / predict / components)
   core/          MCMC sampler (SPNNS ensemble of SPNN units)
-examples/        example notebooks
+examples/        quick-start script and example notebooks
+assets/          figures used in this README
 ```
+
+## Related
+
+- [Bayesian-TPNN](https://github.com/ParkSeokhun/Bayesian-TPNN): Bayesian Neural Networks for Functional ANOVA Model (ICLR 2026).
+- [ANOVA-TPNN](https://github.com/ParkSeokhun/ANOVA-TPNN): Tensor Product Neural Networks for Functional ANOVA Model (ICML 2025).
+- [ANOVA-BART](https://github.com/ParkSeokhun/ANOVA-BART): Bayesian additive regression trees for the functional ANOVA model.
 
 ## Citation
 
